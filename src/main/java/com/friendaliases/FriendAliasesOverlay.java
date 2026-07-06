@@ -5,6 +5,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.Player;
 import net.runelite.api.Point;
@@ -18,19 +19,19 @@ import net.runelite.client.util.Text;
 @Singleton
 public class FriendAliasesOverlay extends Overlay
 {
-	private static final int ACTOR_OVERHEAD_TEXT_MARGIN = 40;
-	private static final int ACTOR_HORIZONTAL_TEXT_MARGIN = 10;
+	private static final int ABOVE_HEAD_MARGIN = 40;
+	private static final int MODEL_RIGHT_MARGIN = 10;
 
 	private final Client client;
 	private final FriendAliasesConfig config;
-	private final FriendAliasesPlugin plugin;
+	private final AliasStore aliasStore;
 
 	@Inject
-	private FriendAliasesOverlay(Client client, FriendAliasesConfig config, FriendAliasesPlugin plugin)
+	private FriendAliasesOverlay(Client client, FriendAliasesConfig config, AliasStore aliasStore)
 	{
 		this.client = client;
 		this.config = config;
-		this.plugin = plugin;
+		this.aliasStore = aliasStore;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(PRIORITY_MED);
 	}
@@ -44,88 +45,97 @@ public class FriendAliasesOverlay extends Overlay
 			return null;
 		}
 
-		renderWorldView(graphics, top);
+		renderFriends(graphics, top);
 		for (WorldView sub : top.worldViews())
 		{
-			renderWorldView(graphics, sub);
+			renderFriends(graphics, sub);
 		}
 		return null;
 	}
 
-	private void renderWorldView(Graphics2D graphics, WorldView wv)
+	private void renderFriends(Graphics2D graphics, WorldView worldView)
 	{
-		for (Player player : wv.players())
+		for (Player player : worldView.players())
 		{
-			if (player == null || player.getName() == null || !player.isFriend())
+			final OverheadLabel label = labelFor(player, worldView);
+			if (label != null)
 			{
-				continue;
+				draw(graphics, player, label);
 			}
-
-			final LocalPoint lp = player.getLocalLocation();
-			if (lp == null || !wv.contains(lp))
-			{
-				continue;
-			}
-
-			final String displayName = Text.sanitize(player.getName());
-			final String alias = plugin.getAlias(displayName);
-
-			final String text;
-			final Color color;
-			if (alias != null)
-			{
-				text = config.showRealName() ? alias + " (" + displayName + ")" : alias;
-				color = config.aliasColor();
-			}
-			else if (config.labelFriendsWithoutAlias())
-			{
-				text = displayName;
-				color = config.friendNameColor();
-			}
-			else
-			{
-				continue;
-			}
-
-			renderName(graphics, player, text, color);
 		}
 	}
 
-	private void renderName(Graphics2D graphics, Player player, String text, Color color)
+	private OverheadLabel labelFor(Player player, WorldView worldView)
 	{
-		final AliasNameLocation location = config.namePosition();
+		if (player == null || player.getName() == null || !player.isFriend())
+		{
+			return null;
+		}
 
-		final int zOffset;
-		switch (location)
+		final LocalPoint location = player.getLocalLocation();
+		if (location == null || !worldView.contains(location))
+		{
+			return null;
+		}
+
+		final String username = Text.sanitize(player.getName());
+		final String alias = aliasStore.get(username);
+
+		if (alias != null)
+		{
+			final String text = config.showRealName() ? alias + " (" + username + ")" : alias;
+			return new OverheadLabel(text, config.aliasColor());
+		}
+
+		if (config.labelFriendsWithoutAlias())
+		{
+			return new OverheadLabel(username, config.friendNameColor());
+		}
+
+		return null;
+	}
+
+	private void draw(Graphics2D graphics, Player player, OverheadLabel label)
+	{
+		final Point anchor = anchorFor(graphics, player, label.getText());
+		if (anchor != null)
+		{
+			OverlayUtil.renderTextLocation(graphics, anchor, label.getText(), label.getColor());
+		}
+	}
+
+	private Point anchorFor(Graphics2D graphics, Player player, String text)
+	{
+		final AliasNameLocation position = config.namePosition();
+		final int zOffset = zOffsetFor(position, player);
+
+		if (position != AliasNameLocation.MODEL_RIGHT)
+		{
+			return player.getCanvasTextLocation(graphics, text, zOffset);
+		}
+
+		final Point modelEdge = player.getCanvasTextLocation(graphics, "", zOffset);
+		return modelEdge == null
+			? null
+			: new Point(modelEdge.getX() + MODEL_RIGHT_MARGIN, modelEdge.getY());
+	}
+
+	private static int zOffsetFor(AliasNameLocation position, Player player)
+	{
+		switch (position)
 		{
 			case MODEL_CENTER:
 			case MODEL_RIGHT:
-				zOffset = player.getLogicalHeight() / 2;
-				break;
+				return player.getLogicalHeight() / 2;
 			default:
-				zOffset = player.getLogicalHeight() + ACTOR_OVERHEAD_TEXT_MARGIN;
+				return player.getLogicalHeight() + ABOVE_HEAD_MARGIN;
 		}
+	}
 
-		Point textLocation;
-		if (location == AliasNameLocation.MODEL_RIGHT)
-		{
-			textLocation = player.getCanvasTextLocation(graphics, "", zOffset);
-			if (textLocation == null)
-			{
-				return;
-			}
-			textLocation = new Point(textLocation.getX() + ACTOR_HORIZONTAL_TEXT_MARGIN, textLocation.getY());
-		}
-		else
-		{
-			textLocation = player.getCanvasTextLocation(graphics, text, zOffset);
-		}
-
-		if (textLocation == null)
-		{
-			return;
-		}
-
-		OverlayUtil.renderTextLocation(graphics, textLocation, text, color);
+	@Value
+	private static class OverheadLabel
+	{
+		String text;
+		Color color;
 	}
 }
