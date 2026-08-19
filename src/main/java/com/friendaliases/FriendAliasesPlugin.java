@@ -21,6 +21,8 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.Text;
+import net.runelite.client.util.LinkBrowser;
+import net.runelite.client.events.ConfigChanged;
 
 @PluginDescriptor(
 	name = "Friend Aliases",
@@ -29,6 +31,9 @@ import net.runelite.client.util.Text;
 )
 public class FriendAliasesPlugin extends Plugin
 {
+	@Inject
+	private ConfigManager configManager;
+
 	private static final String FRIENDS_LIST_MESSAGE = "Message";
 	private static final String SET_ALIAS = "Set Alias";
 	private static final String EDIT_ALIAS = "Edit Alias";
@@ -50,6 +55,23 @@ public class FriendAliasesPlugin extends Plugin
 
 	@Inject
 	private AliasStore aliasStore;
+
+	// The config panel cannot host real buttons, so "Buy me a coffee" is a checkbox that
+	// opens the Ko-fi page when ticked and immediately unticks itself.
+	@Subscribe
+	public void onSupportButtonPressed(ConfigChanged event)
+	{
+		boolean isSupportButtonTick = FriendAliasesConfig.GROUP.equals(event.getGroup())
+			&& "supportButton".equals(event.getKey())
+			&& Boolean.parseBoolean(event.getNewValue());
+		if (!isSupportButtonTick)
+		{
+			return;
+		}
+
+		LinkBrowser.browse("https://ko-fi.com/jakevollkommer");
+		configManager.setConfiguration(FriendAliasesConfig.GROUP, "supportButton", false);
+	}
 
 	@Provides
 	FriendAliasesConfig provideConfig(ConfigManager configManager)
