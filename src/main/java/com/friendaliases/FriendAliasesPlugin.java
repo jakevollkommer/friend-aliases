@@ -21,6 +21,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.Text;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.util.ImageUtil;
 
 @PluginDescriptor(
 	name = "Friend Aliases",
@@ -29,6 +32,11 @@ import net.runelite.client.util.Text;
 )
 public class FriendAliasesPlugin extends Plugin
 {
+	@Inject
+	private ClientToolbar clientToolbar;
+
+	private NavigationButton navigationButton;
+
 	private static final String FRIENDS_LIST_MESSAGE = "Message";
 	private static final String SET_ALIAS = "Set Alias";
 	private static final String EDIT_ALIAS = "Edit Alias";
@@ -61,12 +69,21 @@ public class FriendAliasesPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(overlay);
+
+		navigationButton = NavigationButton.builder()
+			.tooltip("Friend Aliases")
+			.icon(ImageUtil.loadImageResource(FriendAliasesPlugin.class, "panel_icon.png"))
+			.priority(9)
+			.panel(new FriendAliasesPanel())
+			.build();
+		clientToolbar.addNavigation(navigationButton);
 	}
 
 	@Override
 	protected void shutDown()
 	{
 		overlayManager.remove(overlay);
+		clientToolbar.removeNavigation(navigationButton);
 	}
 
 	@Subscribe
