@@ -4,10 +4,13 @@ import com.google.common.base.Strings;
 import com.google.inject.Provides;
 import java.awt.Color;
 import javax.inject.Inject;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Friend;
+import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.Nameable;
+import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.NameableNameChanged;
 import net.runelite.api.events.RemovedFriend;
@@ -37,9 +40,22 @@ public class FriendAliasesPlugin extends Plugin
 	private static final int ALIAS_CHARACTER_LIMIT = 32;
 	private static final String ALIAS_PROMPT = "%s's Alias<br>" +
 		ColorUtil.prependColorTag("(Limit %s Characters, clear to remove)", new Color(0, 0, 170));
+	private static final String TAKEOVER_KEY = "takeoverPlayerIndicators";
+	private static final String NUDGE_SHOWN_KEY = "overlapNudgeShown";
+	private static final String NUDGE_MESSAGE = "Friend Aliases: Player Indicators is also drawing friend names. " +
+		"Enable 'Take Over Player Indicators' in the Friend Aliases settings to avoid overlapping labels.";
 
 	@Inject
 	private Client client;
+
+	@Inject
+	private FriendAliasesConfig config;
+
+	@Inject
+	private ConfigManager configManager;
+
+	@Inject
+	private PlayerIndicatorsTakeover takeover;
 
 	@Inject
 	private OverlayManager overlayManager;
@@ -53,16 +69,28 @@ public class FriendAliasesPlugin extends Plugin
 	@Inject
 	private AliasStore aliasStore;
 
-	// The config panel cannot host real buttons, so the Feedback "buttons" are checkboxes
-	// that act as buttons: any click of the box, tick or untick, opens the link.
 	@Subscribe
-	public void onFeedbackButtonPressed(ConfigChanged event)
+	public void onConfigChanged(ConfigChanged event)
 	{
 		if (!FriendAliasesConfig.GROUP.equals(event.getGroup()) || event.getNewValue() == null)
 		{
 			return;
 		}
 
+		if (TAKEOVER_KEY.equals(event.getKey()))
+		{
+			if (Boolean.parseBoolean(event.getNewValue()))
+			{
+				takeover.apply();
+				return;
+			}
+
+			takeover.restore();
+			return;
+		}
+
+		// The config panel cannot host real buttons, so the Feedback "buttons" are checkboxes
+		// that act as buttons: any click of the box, tick or untick, opens the link.
 		if ("suggestButton".equals(event.getKey()))
 		{
 			LinkBrowser.browse("https://github.com/jakevollkommer/friend-aliases/issues");
@@ -85,12 +113,63 @@ public class FriendAliasesPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(overlay);
+
+		if (config.takeoverPlayerIndicators())
+		{
+			takeover.apply();
+		}
 	}
 
 	@Override
 	protected void shutDown()
 	{
 		overlayManager.remove(overlay);
+		takeover.restore();
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOGGED_IN)
+		{
+			maybeNudgeAboutOverlap();
+		}
+	}
+
+	private void maybeNudgeAboutOverlap()
+	{
+		if (config.takeoverPlayerIndicators() || nudgeAlreadyShown() || !playerIndicatorsDrawsFriendNames())
+		{
+			return;
+		}
+
+		configManager.setConfiguration(FriendAliasesConfig.GROUP, NUDGE_SHOWN_KEY, true);
+		client.addChatMessage(ChatMessageType.CONSOLE, "", NUDGE_MESSAGE, null);
+	}
+
+	private boolean nudgeAlreadyShown()
+	{
+		return Boolean.TRUE.equals(configManager.getConfiguration(FriendAliasesConfig.GROUP, NUDGE_SHOWN_KEY, Boolean.class));
+	}
+
+	private boolean playerIndicatorsDrawsFriendNames()
+	{
+		return playerIndicatorsPluginEnabled()
+			&& !PlayerIndicatorsTakeover.DISABLED.equals(playerIndicatorsSetting("playerNamePosition", "ABOVE_HEAD"))
+			// Only nudge for the plain ENABLED default; PVP-only highlighting is a deliberate choice
+			&& "ENABLED".equals(playerIndicatorsSetting("highlightFriends", "ENABLED"));
+	}
+
+	private boolean playerIndicatorsPluginEnabled()
+	{
+		final String enabled = configManager.getConfiguration("runelite", "playerindicatorsplugin");
+		return enabled == null || Boolean.parseBoolean(enabled);
+	}
+
+	private String playerIndicatorsSetting(String key, String defaultValue)
+	{
+		final String value = configManager.getConfiguration(PlayerIndicatorsTakeover.PI_GROUP, key);
+		return value != null ? value : defaultValue;
 	}
 
 	@Subscribe

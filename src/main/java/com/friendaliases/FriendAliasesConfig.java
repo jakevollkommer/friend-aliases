@@ -49,9 +49,7 @@ public interface FriendAliasesConfig extends Config
 	@ConfigItem(
 		keyName = "labelFriendsWithoutAlias",
 		name = "Label All Friends",
-		description = "Also draw the real name above friends who don't have an alias set.<br>" +
-			"Enable this and turn off 'Highlight friends' in Player Indicators so this plugin " +
-			"handles all friend names (avoids the alias overlapping the real name).",
+		description = "Also draw the real name above friends who don't have an alias set",
 		position = 3
 	)
 	default boolean labelFriendsWithoutAlias()
@@ -69,6 +67,18 @@ public interface FriendAliasesConfig extends Config
 	default Color friendNameColor()
 	{
 		return new Color(0, 200, 83);
+	}
+
+	@ConfigItem(
+		keyName = "takeoverPlayerIndicators",
+		name = "Take Over Player Indicators",
+		description = "Turn off Player Indicators' overhead names so they never overlap.<br>" +
+			"Your Player Indicators settings are restored when this is turned off.",
+		position = 5
+	)
+	default boolean takeoverPlayerIndicators()
+	{
+		return false;
 	}
 
 	@ConfigSection(

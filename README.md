@@ -11,6 +11,7 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 - **Automatic upkeep** — aliases are stored per friend and follow them automatically if they change their display name; they're removed if you unfriend someone.
 - **Optional real name** — show the real username in parentheses after the alias, e.g. `Bestie (Zezima)`.
 - **Take over friend names** — optionally label *all* friends (alias or real name) so this plugin can fully replace Player Indicators' friend name display.
+- **Take over Player Indicators** — one toggle that turns off Player Indicators' overhead names so nothing ever overlaps your aliases. Your Player Indicators settings are saved and restored the moment you turn it back off.
 
 ## Usage
 
@@ -27,12 +28,12 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 | **Show Real Name** | Also append the real username in parentheses, e.g. `Bestie (Zezima)`. |
 | **Label All Friends** | Also draw the real name above friends who don't have an alias set. |
 | **Friend Name Color** | Color of the real name drawn above non-aliased friends (when *Label All Friends* is on). |
+| **Take Over Player Indicators** | Disable Player Indicators' overhead name highlights so they never overlap aliases. Settings are restored when turned off. |
 
-## Avoiding overlap with Player Indicators
+## No overlap with Player Indicators
 
-If the built-in **Player Indicators** plugin is also drawing friend names above heads, you'll see both the alias and the real name stacked on top of each other. RuneLite's Player Indicators has no way for another plugin to suppress just the friend name, so set it up like this for a clean replacement:
+If the built-in **Player Indicators** plugin is also drawing names above heads, you'd see its label and the alias stacked on top of each other. Turn on **Take Over Player Indicators** and Friend Aliases disables every Player Indicators highlight category that draws overhead names (party, friends, friends chat, team, clan) — Player Indicators checks them in priority order, so all of them have to be off for a friend to never get a second name. Pair it with **Label All Friends** so friends without an alias still get labeled.
 
-1. In **Player Indicators**, turn off **Highlight friends** (this stops it drawing your friends' real names, while leaving clan/party/others untouched).
-2. In **Friend Aliases**, turn on **Label All Friends** so friends without an alias still get labeled.
+The takeover is fully reversible: your previous Player Indicators values are saved and put back the moment you turn the toggle off (or disable Friend Aliases). If you change one of those Player Indicators settings by hand while the takeover is on, your change is respected for the session, but it will be disabled again next time the client starts — turn off the takeover instead if you want Player Indicators highlights back.
 
-Friend Aliases then handles all friend names: the alias where you've set one, and the real name otherwise.
+Note that this also stops Player Indicators drawing overhead names for *non-friend* friends-chat, clan, team, and party members. Menu coloring, minimap dots, and rank icons are untouched.
