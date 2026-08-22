@@ -8,6 +8,7 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 
 - **Set an alias from the friends list** — right-click any friend and choose **Set Alias** (or **Edit Alias**), then type the nickname in the chatbox input, just like the built-in Friend Notes plugin.
 - **Overhead display** — the alias is drawn above that friend's head whenever they're on screen.
+- **Aliases in chat** — the alias replaces the friend's name in the chatbox too: public chat, private messages (sent and received), friends chat, clan chat, and "has logged in/out" notifications. Icon decorations like friends chat ranks are kept.
 - **Automatic upkeep** — aliases are stored per friend and follow them automatically if they change their display name; they're removed if you unfriend someone.
 - **Optional real name** — show the real username in parentheses after the alias, e.g. `Bestie (Zezima)`.
 - **Take over friend names** — optionally label *all* friends (alias or real name) so this plugin can fully replace Player Indicators' friend name display.
@@ -25,7 +26,8 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 | --- | --- |
 | **Alias Position** | Where the alias is drawn: above head, center of model, or right of model. |
 | **Alias Color** | Color of the alias text. |
-| **Show Real Name** | Also append the real username in parentheses, e.g. `Bestie (Zezima)`. |
+| **Show Real Name** | Also append the real username in parentheses, e.g. `Bestie (Zezima)`. Applies overhead and in chat. |
+| **Aliases in Chat** | Replace friend names with their alias in the chatbox (senders, PMs, login notifications). On by default. |
 | **Label All Friends** | Also draw the real name above friends who don't have an alias set. |
 | **Friend Name Color** | Color of the real name drawn above non-aliased friends (when *Label All Friends* is on). |
 | **Take Over Player Indicators** | Disable Player Indicators' overhead name highlights so they never overlap aliases. Settings are restored when turned off. |

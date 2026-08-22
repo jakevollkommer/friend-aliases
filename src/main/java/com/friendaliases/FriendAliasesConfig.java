@@ -70,11 +70,22 @@ public interface FriendAliasesConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "chatAliases",
+		name = "Aliases in Chat",
+		description = "Show aliases in the chatbox: message senders, private messages, and login notifications",
+		position = 5
+	)
+	default boolean chatAliases()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "takeoverPlayerIndicators",
 		name = "Take Over Player Indicators",
 		description = "Turn off Player Indicators' overhead names so they never overlap.<br>" +
 			"Your Player Indicators settings are restored when this is turned off.",
-		position = 5
+		position = 6
 	)
 	default boolean takeoverPlayerIndicators()
 	{

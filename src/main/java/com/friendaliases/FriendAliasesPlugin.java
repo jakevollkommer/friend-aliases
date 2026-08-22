@@ -10,6 +10,7 @@ import net.runelite.api.Friend;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.Nameable;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.NameableNameChanged;
@@ -30,7 +31,7 @@ import net.runelite.client.events.ConfigChanged;
 @PluginDescriptor(
 	name = "Friend Aliases",
 	description = "Show a custom nickname/alias above your friends' heads instead of their username",
-	tags = {"jake", "friend", "friends", "alias", "aliases", "nickname", "nicknames", "name", "rename", "label", "indicator", "overhead", "player", "custom"}
+	tags = {"jake", "friend", "friends", "alias", "aliases", "nickname", "nicknames", "name", "rename", "label", "indicator", "overhead", "player", "custom", "chat", "message", "pm", "login"}
 )
 public class FriendAliasesPlugin extends Plugin
 {
@@ -187,6 +188,72 @@ public class FriendAliasesPlugin extends Plugin
 			.setType(MenuAction.RUNELITE)
 			.setTarget(event.getTarget())
 			.onClick(clicked -> promptForAlias(usernameOf(clicked.getTarget())));
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (!config.chatAliases())
+		{
+			return;
+		}
+
+		if (event.getType() == ChatMessageType.LOGINLOGOUTNOTIFICATION)
+		{
+			aliasLoginNotification(event);
+			return;
+		}
+
+		aliasSenderName(event);
+	}
+
+	private void aliasSenderName(ChatMessage event)
+	{
+		final String taggedName = event.getName();
+		if (Strings.isNullOrEmpty(taggedName))
+		{
+			return;
+		}
+
+		final String username = usernameOf(taggedName);
+		final String alias = aliasStore.get(username);
+		if (Strings.isNullOrEmpty(alias))
+		{
+			return;
+		}
+
+		event.getMessageNode().setName(replaceNameKeepingTags(taggedName, chatLabel(alias, username)));
+	}
+
+	private void aliasLoginNotification(ChatMessage event)
+	{
+		final String message = event.getMessage();
+		final int suffixStart = message.indexOf(" has logged");
+		if (suffixStart == -1)
+		{
+			return;
+		}
+
+		final String username = usernameOf(message.substring(0, suffixStart));
+		final String alias = aliasStore.get(username);
+		if (Strings.isNullOrEmpty(alias))
+		{
+			return;
+		}
+
+		event.getMessageNode().setValue(chatLabel(alias, username) + message.substring(suffixStart));
+	}
+
+	private String chatLabel(String alias, String username)
+	{
+		return config.showRealName() ? alias + " (" + username + ")" : alias;
+	}
+
+	// Preserve leading icon tags (mod crowns, friends chat ranks) and swap only the name text
+	private static String replaceNameKeepingTags(String taggedName, String label)
+	{
+		final int lastTagEnd = taggedName.lastIndexOf('>');
+		return lastTagEnd == -1 ? label : taggedName.substring(0, lastTagEnd + 1) + label;
 	}
 
 	@Subscribe
