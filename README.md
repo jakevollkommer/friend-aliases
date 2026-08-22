@@ -6,13 +6,13 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 
 ## Features
 
-- **Set an alias from the friends list** — right-click any friend and choose **Set Alias** (or **Edit Alias**), then type the nickname in the chatbox input, just like the built-in Friend Notes plugin.
-- **Overhead display** — the alias is drawn above that friend's head whenever they're on screen.
-- **Aliases in chat** — the alias replaces the friend's name in the chatbox too: public chat, private messages (sent and received), friends chat, clan chat, and "has logged in/out" notifications. Icon decorations like friends chat ranks are kept.
-- **Automatic upkeep** — aliases are stored per friend and follow them automatically if they change their display name; they're removed if you unfriend someone.
-- **Optional real name** — show the real username in parentheses after the alias, e.g. `Bestie (Zezima)`.
-- **Take over friend names** — optionally label *all* friends (alias or real name) so this plugin can fully replace Player Indicators' friend name display.
-- **Take over Player Indicators** — one toggle that turns off Player Indicators' overhead names so nothing ever overlaps your aliases. Your Player Indicators settings are saved and restored the moment you turn it back off.
+- **Set an alias from the friends list**, right-click any friend and choose **Set Alias** (or **Edit Alias**), then type the nickname in the chatbox input, just like the built-in Friend Notes plugin.
+- **Overhead display**, the alias is drawn above that friend's head whenever they're on screen.
+- **Aliases in chat**, the alias replaces the friend's name in the chatbox too: public chat, private messages (sent and received), friends chat, clan chat, and "has logged in/out" notifications. Icon decorations like friends chat ranks are kept.
+- **Automatic upkeep**, aliases are stored per friend and follow them automatically if they change their display name; they're removed if you unfriend someone.
+- **Optional real name**, show the real username in parentheses after the alias, e.g. `Bestie (Zezima)`.
+- **Take over friend names**, optionally label *all* friends (alias or real name) so this plugin can fully replace Player Indicators' friend name display.
+- **Take over Player Indicators**, one toggle that turns off Player Indicators' overhead names so nothing ever overlaps your aliases. Your Player Indicators settings are saved and restored the moment you turn it back off.
 
 ## Usage
 
@@ -34,8 +34,8 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 
 ## No overlap with Player Indicators
 
-If the built-in **Player Indicators** plugin is also drawing names above heads, you'd see its label and the alias stacked on top of each other. Turn on **Take Over Player Indicators** and Friend Aliases disables every Player Indicators highlight category that draws overhead names (party, friends, friends chat, team, clan) — Player Indicators checks them in priority order, so all of them have to be off for a friend to never get a second name. Pair it with **Label All Friends** so friends without an alias still get labeled.
+If the built-in **Player Indicators** plugin is also drawing names above heads, you'd see its label and the alias stacked on top of each other. Turn on **Take Over Player Indicators** and Friend Aliases disables every Player Indicators highlight category that draws overhead names (party, friends, friends chat, team, clan), Player Indicators checks them in priority order, so all of them have to be off for a friend to never get a second name. Pair it with **Label All Friends** so friends without an alias still get labeled.
 
-The takeover is fully reversible: your previous Player Indicators values are saved and put back the moment you turn the toggle off (or disable Friend Aliases). If you change one of those Player Indicators settings by hand while the takeover is on, your change is respected for the session, but it will be disabled again next time the client starts — turn off the takeover instead if you want Player Indicators highlights back.
+The takeover is fully reversible: your previous Player Indicators values are saved and put back the moment you turn the toggle off (or disable Friend Aliases). If you change one of those Player Indicators settings by hand while the takeover is on, your change is respected for the session, but it will be disabled again next time the client starts, turn off the takeover instead if you want Player Indicators highlights back.
 
 Note that this also stops Player Indicators drawing overhead names for *non-friend* friends-chat, clan, team, and party members. Menu coloring, minimap dots, and rank icons are untouched.
