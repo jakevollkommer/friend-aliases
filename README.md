@@ -8,7 +8,7 @@ Handy when a friend's RSN is hard to recognise, or you simply know people by a d
 
 - **Set an alias from the friends list**, right-click any friend and choose **Set Alias** (or **Edit Alias**), then type the nickname in the chatbox input, just like the built-in Friend Notes plugin.
 - **Overhead display**, the alias is drawn above that friend's head whenever they're on screen.
-- **Aliases in chat**, the alias replaces the friend's name in the chatbox too: public chat, private messages (sent and received), friends chat, clan chat, and "has logged in/out" notifications. Icon decorations like friends chat ranks are kept.
+- **Aliases in chat**, the alias replaces the friend's name in the chatbox too: public chat, private messages (sent and received), friends chat, clan chat, and "has logged in/out" notifications. Icon decorations like friends chat ranks are kept, and the right-click **Lookup** option still looks up the real username.
 - **Automatic upkeep**, aliases are stored per friend and follow them automatically if they change their display name; they're removed if you unfriend someone.
 - **Optional real name**, show the real username in parentheses after the alias, e.g. `Bestie (Zezima)`.
 - **Take over friend names**, optionally label *all* friends (alias or real name) so this plugin can fully replace Player Indicators' friend name display.

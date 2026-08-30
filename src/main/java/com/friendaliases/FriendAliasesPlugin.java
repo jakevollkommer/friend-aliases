@@ -9,10 +9,12 @@ import net.runelite.api.Client;
 import net.runelite.api.Friend;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
 import net.runelite.api.Nameable;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.MenuOpened;
 import net.runelite.api.events.NameableNameChanged;
 import net.runelite.api.events.RemovedFriend;
 import net.runelite.api.gameval.InterfaceID;
@@ -41,6 +43,7 @@ public class FriendAliasesPlugin extends Plugin
 	private static final int ALIAS_CHARACTER_LIMIT = 32;
 	private static final String ALIAS_PROMPT = "%s's Alias<br>" +
 		ColorUtil.prependColorTag("(Limit %s Characters, clear to remove)", new Color(0, 0, 170));
+	private static final String LOOKUP_OPTION = "Lookup";
 	private static final String TAKEOVER_KEY = "takeoverPlayerIndicators";
 	private static final String NUDGE_SHOWN_KEY = "overlapNudgeShown";
 	private static final String NUDGE_MESSAGE = "Friend Aliases: Player Indicators is also drawing friend names. " +
@@ -254,6 +257,64 @@ public class FriendAliasesPlugin extends Plugin
 	{
 		final int lastTagEnd = taggedName.lastIndexOf('>');
 		return lastTagEnd == -1 ? label : taggedName.substring(0, lastTagEnd + 1) + label;
+	}
+
+	// The Hiscores plugin builds its chat "Lookup" entry from the chat line's name, which is
+	// the alias once we've rewritten the message node. Put the real username back on that
+	// entry so the lookup targets the actual player.
+	@Subscribe
+	public void onMenuOpened(MenuOpened event)
+	{
+		if (!config.chatAliases())
+		{
+			return;
+		}
+
+		for (MenuEntry entry : event.getMenuEntries())
+		{
+			restoreRealNameOnLookup(entry);
+		}
+	}
+
+	private void restoreRealNameOnLookup(MenuEntry entry)
+	{
+		if (entry.getType() != MenuAction.RUNELITE || !LOOKUP_OPTION.equals(entry.getOption()))
+		{
+			return;
+		}
+
+		final String username = usernameBehindChatLabel(Text.removeTags(entry.getTarget()));
+		if (username == null)
+		{
+			return;
+		}
+
+		entry.setTarget(replaceNameKeepingTags(entry.getTarget(), username));
+	}
+
+	private String usernameBehindChatLabel(String label)
+	{
+		final String parenthesizedUsername = usernameFromShowRealNameLabel(label);
+		if (parenthesizedUsername != null)
+		{
+			return parenthesizedUsername;
+		}
+
+		return aliasStore.usernameForAlias(label);
+	}
+
+	// Undoes chatLabel's "alias (username)" form; returns null if the label isn't one of ours
+	private String usernameFromShowRealNameLabel(String label)
+	{
+		final int usernameStart = label.lastIndexOf(" (");
+		if (usernameStart == -1 || !label.endsWith(")"))
+		{
+			return null;
+		}
+
+		final String username = label.substring(usernameStart + 2, label.length() - 1);
+		final String alias = label.substring(0, usernameStart);
+		return alias.equals(aliasStore.get(username)) ? username : null;
 	}
 
 	@Subscribe
