@@ -4,6 +4,8 @@ import com.google.common.base.Strings;
 import com.google.inject.Provides;
 import java.awt.Color;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -253,38 +255,22 @@ public class FriendAliasesPlugin extends Plugin
 		return config.showRealName() ? alias + " (" + username + ")" : alias;
 	}
 
-	// Preserve every tag (mod crowns, friends chat ranks, color wrapping) in place and swap
-	// only the visible name text. Menu targets can close with tags like </col>, so appending
-	// after the last tag would put the label outside the name.
+	// A tagged name is leading tags (mod crowns, friends chat ranks), the visible name, and
+	// trailing tags (closing color tags). Swap the visible name for the label and keep the
+	// tags on both sides where they were.
+	private static final Pattern NAME_WRAPPED_IN_TAGS = Pattern.compile("((?:<[^>]*>)*)(.*?)((?:<[^>]*>)*)");
+
 	private static String replaceNameKeepingTags(String taggedName, String label)
 	{
-		final StringBuilder rebuilt = new StringBuilder();
-		boolean insideTag = false;
-		boolean labelInserted = false;
-
-		for (int index = 0; index < taggedName.length(); index++)
+		final Matcher tagsAroundName = NAME_WRAPPED_IN_TAGS.matcher(taggedName);
+		if (!tagsAroundName.matches())
 		{
-			final char character = taggedName.charAt(index);
-			insideTag |= character == '<';
-			if (insideTag)
-			{
-				rebuilt.append(character);
-				insideTag = character != '>';
-				continue;
-			}
-
-			if (!labelInserted)
-			{
-				rebuilt.append(label);
-				labelInserted = true;
-			}
+			return label;
 		}
 
-		if (!labelInserted)
-		{
-			rebuilt.append(label);
-		}
-		return rebuilt.toString();
+		final String leadingTags = tagsAroundName.group(1);
+		final String trailingTags = tagsAroundName.group(3);
+		return leadingTags + label + trailingTags;
 	}
 
 	// The Hiscores plugin builds its chat "Lookup" entry from the chat line's name, which is
