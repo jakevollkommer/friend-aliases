@@ -3,6 +3,7 @@ package com.friendaliases;
 import com.google.common.base.Strings;
 import com.google.inject.Provides;
 import java.awt.Color;
+import java.util.function.Consumer;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -252,16 +253,43 @@ public class FriendAliasesPlugin extends Plugin
 		return config.showRealName() ? alias + " (" + username + ")" : alias;
 	}
 
-	// Preserve leading icon tags (mod crowns, friends chat ranks) and swap only the name text
+	// Preserve every tag (mod crowns, friends chat ranks, color wrapping) in place and swap
+	// only the visible name text. Menu targets can close with tags like </col>, so appending
+	// after the last tag would put the label outside the name.
 	private static String replaceNameKeepingTags(String taggedName, String label)
 	{
-		final int lastTagEnd = taggedName.lastIndexOf('>');
-		return lastTagEnd == -1 ? label : taggedName.substring(0, lastTagEnd + 1) + label;
+		final StringBuilder rebuilt = new StringBuilder();
+		boolean insideTag = false;
+		boolean labelInserted = false;
+
+		for (int index = 0; index < taggedName.length(); index++)
+		{
+			final char character = taggedName.charAt(index);
+			insideTag |= character == '<';
+			if (insideTag)
+			{
+				rebuilt.append(character);
+				insideTag = character != '>';
+				continue;
+			}
+
+			if (!labelInserted)
+			{
+				rebuilt.append(label);
+				labelInserted = true;
+			}
+		}
+
+		if (!labelInserted)
+		{
+			rebuilt.append(label);
+		}
+		return rebuilt.toString();
 	}
 
 	// The Hiscores plugin builds its chat "Lookup" entry from the chat line's name, which is
-	// the alias once we've rewritten the message node. Put the real username back on that
-	// entry so the lookup targets the actual player.
+	// the alias once we've rewritten the message node. Relabel the entry and redirect the
+	// lookup so it targets the actual player.
 	@Subscribe
 	public void onMenuOpened(MenuOpened event)
 	{
@@ -272,11 +300,11 @@ public class FriendAliasesPlugin extends Plugin
 
 		for (MenuEntry entry : event.getMenuEntries())
 		{
-			restoreRealNameOnLookup(entry);
+			redirectLookupToRealUsername(entry);
 		}
 	}
 
-	private void restoreRealNameOnLookup(MenuEntry entry)
+	private void redirectLookupToRealUsername(MenuEntry entry)
 	{
 		if (entry.getType() != MenuAction.RUNELITE || !LOOKUP_OPTION.equals(entry.getOption()))
 		{
@@ -289,7 +317,20 @@ public class FriendAliasesPlugin extends Plugin
 			return;
 		}
 
-		entry.setTarget(replaceNameKeepingTags(entry.getTarget(), username));
+		final Consumer<MenuEntry> hiscoreLookup = entry.onClick();
+		if (hiscoreLookup == null)
+		{
+			// No click handler to redirect, so the target itself must carry the real username
+			entry.setTarget(replaceNameKeepingTags(entry.getTarget(), username));
+			return;
+		}
+
+		entry.setTarget(replaceNameKeepingTags(entry.getTarget(), aliasStore.get(username) + " (" + username + ")"));
+		entry.onClick(clicked ->
+		{
+			clicked.setTarget(replaceNameKeepingTags(clicked.getTarget(), username));
+			hiscoreLookup.accept(clicked);
+		});
 	}
 
 	private String usernameBehindChatLabel(String label)
