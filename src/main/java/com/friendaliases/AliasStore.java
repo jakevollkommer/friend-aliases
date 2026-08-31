@@ -14,6 +14,7 @@ import net.runelite.client.util.Text;
 class AliasStore
 {
 	private static final String KEY_PREFIX = "alias_";
+	private static final String ALIAS_KEYS_PREFIX = FriendAliasesConfig.GROUP + "." + KEY_PREFIX;
 
 	private final ConfigManager configManager;
 
@@ -41,6 +42,25 @@ class AliasStore
 			return;
 		}
 		configManager.setConfiguration(FriendAliasesConfig.GROUP, keyFor(username), alias);
+	}
+
+	/**
+	 * Finds the username behind an alias, for undoing an alias shown in the UI.
+	 * If two friends share an alias, the first match wins.
+	 */
+	@Nullable
+	String usernameForAlias(String alias)
+	{
+		if (Strings.isNullOrEmpty(alias))
+		{
+			return null;
+		}
+
+		return configManager.getConfigurationKeys(ALIAS_KEYS_PREFIX).stream()
+			.map(configKey -> configKey.substring(ALIAS_KEYS_PREFIX.length()))
+			.filter(username -> alias.equals(get(username)))
+			.findFirst()
+			.orElse(null);
 	}
 
 	void remove(String username)
